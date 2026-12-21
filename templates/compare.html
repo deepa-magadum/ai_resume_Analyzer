@@ -1,0 +1,129 @@
+{% extends "base.html" %}
+{% block title %}Compare With Job Description{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+  <div class="d-flex flex-wrap justify-content-between align-items-center mb-4">
+    <div>
+      <h2 class="fw-bold mb-1">Job Description <span class="text-gradient">Matcher</span></h2>
+      <p class="text-muted small mb-0">Compare any of your uploaded resumes against preset roles or custom job descriptions.</p>
+    </div>
+    <a href="{{ url_for('upload') }}" class="btn btn-gradient btn-sm">
+      <i class="bi bi-cloud-arrow-up me-1"></i>Upload New Resume
+    </a>
+  </div>
+
+  <div class="row g-4">
+    <div class="col-lg-7">
+      <div class="card-modern p-4">
+        <h5 class="fw-bold mb-3"><i class="bi bi-sliders text-primary me-2"></i>Run Job Match Comparison</h5>
+
+        {% if resumes %}
+        <form method="POST" action="{{ url_for('compare') }}" data-loading="true">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}" />
+
+          <div class="mb-3">
+            <label class="form-label small fw-semibold" for="compareResumeSelect">1. Select Uploaded Resume</label>
+            <select class="form-select" id="compareResumeSelect" name="resume_id" required>
+              {% for r in resumes %}
+                <option value="{{ r.id }}" {% if selected_resume_id == (r.id|string) %}selected{% endif %}>
+                  {{ r.original_filename }} ({{ r.file_type | upper }} • {{ r.uploaded_at.strftime('%d %b %Y') if r.uploaded_at else '' }})
+                </option>
+              {% endfor %}
+            </select>
+          </div>
+
+          <div class="mb-3">
+            <label class="form-label small fw-semibold" for="jdPresetSelect">2. Pick a Saved or Preset Job Description</label>
+            <select class="form-select" id="jdPresetSelect" name="jd_id">
+              <option value="">-- Choose a role template --</option>
+              {% for jd in job_descriptions %}
+                <option value="{{ jd.id }}">
+                  {{ jd.title }} — {{ jd.company }}{% if jd.is_preset %} (Template){% endif %}
+                </option>
+              {% endfor %}
+            </select>
+          </div>
+
+          <div class="text-center text-muted small fw-semibold my-2">— OR PASTE A NEW JOB DESCRIPTION —</div>
+
+          <div class="row g-3 mt-1">
+            <div class="col-md-6">
+              <label class="form-label small fw-semibold" for="customJdTitle">Job Title</label>
+              <input type="text" class="form-control" id="customJdTitle" name="custom_jd_title" placeholder="e.g., Data Analyst" />
+            </div>
+            <div class="col-md-6">
+              <label class="form-label small fw-semibold" for="customJdCompany">Company</label>
+              <input type="text" class="form-control" id="customJdCompany" name="custom_jd_company" placeholder="e.g., Infosys / TCS" />
+            </div>
+            <div class="col-12">
+              <label class="form-label small fw-semibold" for="customJdText">Job Description Text</label>
+              <textarea class="form-control" id="customJdText" name="custom_jd_text" rows="5"
+                        placeholder="Paste the full job description here..."></textarea>
+            </div>
+            <div class="col-12">
+              <div class="form-check">
+                <input class="form-check-input" type="checkbox" value="1" id="saveJdCompare" name="save_jd" checked />
+                <label class="form-check-label small text-muted" for="saveJdCompare">
+                  Save this job description to my list
+                </label>
+              </div>
+            </div>
+          </div>
+
+          <button type="submit" class="btn btn-gradient w-100 mt-4 py-2">
+            <i class="bi bi-stars me-2"></i>Calculate Job Match Percentage
+          </button>
+        </form>
+        {% else %}
+          <div class="text-center py-5">
+            <i class="bi bi-file-earmark-plus fs-1 text-primary opacity-75"></i>
+            <h5 class="fw-bold mt-3">No Resumes Uploaded Yet</h5>
+            <p class="text-muted small mb-3">Upload your resume first so you can compare it with multiple job descriptions.</p>
+            <a href="{{ url_for('upload') }}" class="btn btn-gradient">Upload Resume</a>
+          </div>
+        {% endif %}
+      </div>
+    </div>
+
+    <!-- Saved & Preset JDs List -->
+    <div class="col-lg-5">
+      <div class="card-modern p-4 h-100">
+        <h5 class="fw-bold mb-1"><i class="bi bi-bookmark-star me-2" style="color:#7c3aed;"></i>Available Job Descriptions</h5>
+        <p class="small text-muted mb-3">Built-in role templates and your saved descriptions</p>
+
+        <div class="d-flex flex-column gap-3" style="max-height: 520px; overflow-y: auto;">
+          {% for jd in job_descriptions %}
+            <div class="border rounded-3 p-3 bg-light">
+              <div class="d-flex justify-content-between align-items-start gap-2">
+                <div>
+                  <div class="fw-bold small">{{ jd.title }}</div>
+                  <div class="text-muted" style="font-size: 0.78rem;">
+                    {{ jd.company }}
+                    {% if jd.is_preset %}
+                      <span class="badge bg-primary-subtle text-primary ms-1">Template</span>
+                    {% else %}
+                      <span class="badge bg-success-subtle text-success ms-1">Saved</span>
+                    {% endif %}
+                  </div>
+                </div>
+                {% if not jd.is_preset %}
+                  <form method="POST" action="{{ url_for('delete_jd', jd_id=jd.id) }}" onsubmit="return confirm('Delete this saved job description?');">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token }}" />
+                    <button type="submit" class="btn btn-sm btn-outline-danger rounded-3" title="Delete">
+                      <i class="bi bi-trash"></i>
+                    </button>
+                  </form>
+                {% endif %}
+              </div>
+              <p class="small text-muted mb-0 mt-2">
+                {{ jd.description_text[:135] }}{% if jd.description_text | length > 135 %}...{% endif %}
+              </p>
+            </div>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

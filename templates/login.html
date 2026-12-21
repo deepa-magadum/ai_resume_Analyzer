@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% block title %}Login{% endblock %}
+
+{% block content %}
+<div class="container auth-wrapper">
+  <div class="row justify-content-center w-100 g-0">
+    <div class="col-lg-10 col-xl-8">
+      <div class="card-modern overflow-hidden">
+        <div class="row g-0">
+          <div class="col-lg-5 auth-side-panel d-flex flex-column justify-content-between">
+            <div>
+              <span class="badge bg-white text-primary rounded-pill px-3 py-2 mb-3 fw-semibold">
+                <i class="bi bi-shield-check me-1"></i>Secure Login
+              </span>
+              <h2 class="fw-bold mb-3">Welcome Back to ResumeAI</h2>
+              <p class="opacity-75 small mb-0">
+                Sign in to view your dashboard, compare resumes with job descriptions, and download past analysis reports.
+              </p>
+            </div>
+            <div class="small opacity-75 mt-4">
+              New here? <a href="{{ url_for('register') }}" class="text-white fw-bold text-decoration-underline">Create an account</a>
+            </div>
+          </div>
+
+          <div class="col-lg-7 auth-form-panel">
+            <h3 class="fw-bold mb-1">Sign In</h3>
+            <p class="text-muted small mb-4">Enter your registered email and password.</p>
+
+            <form method="POST" action="{{ url_for('login', next=request.args.get('next', '')) }}" novalidate>
+              <input type="hidden" name="csrf_token" value="{{ csrf_token }}" />
+
+              <div class="mb-3">
+                <label class="form-label fw-semibold small" for="loginEmail">Email Address</label>
+                <div class="input-group">
+                  <span class="input-group-text bg-light border-end-0 rounded-start-3"><i class="bi bi-envelope text-muted"></i></span>
+                  <input type="email" class="form-control border-start-0" id="loginEmail" name="email"
+                         value="{{ email or '' }}" placeholder="you@example.com" required autofocus />
+                </div>
+              </div>
+
+              <div class="mb-4">
+                <label class="form-label fw-semibold small" for="loginPassword">Password</label>
+                <div class="input-group">
+                  <span class="input-group-text bg-light border-end-0 rounded-start-3"><i class="bi bi-lock text-muted"></i></span>
+                  <input type="password" class="form-control border-start-0 border-end-0" id="loginPassword"
+                         name="password" placeholder="Enter your password" required />
+                  <button class="btn btn-outline-secondary border-start-0 toggle-password" type="button" data-target="loginPassword">
+                    <i class="bi bi-eye"></i>
+                  </button>
+                </div>
+              </div>
+
+              <button type="submit" class="btn btn-gradient w-100 py-2">
+                <i class="bi bi-box-arrow-in-right me-2"></i>Login to Dashboard
+              </button>
+            </form>
+
+            <p class="text-center small text-muted mt-4 mb-0">
+              Don't have an account? <a href="{{ url_for('register') }}" class="text-primary fw-semibold">Register for free</a>
+            </p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

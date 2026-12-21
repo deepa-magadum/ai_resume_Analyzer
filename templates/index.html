@@ -1,0 +1,238 @@
+{% extends "base.html" %}
+{% block title %}Home{% endblock %}
+
+{% block content %}
+<!-- Hero Section -->
+<section class="hero-section">
+  <div class="container">
+    <div class="row align-items-center g-5">
+      <div class="col-lg-6 fade-up">
+        <span class="hero-badge mb-3">
+          <i class="bi bi-cpu-fill"></i> AI &amp; NLP Powered Resume Optimization
+        </span>
+        <h1 class="display-4 fw-bold lh-sm mb-3">
+          Land Your Dream Job With <span class="text-gradient">Smart AI</span> Resume Analysis
+        </h1>
+        <p class="lead text-muted mb-4">
+          Upload your PDF or DOCX resume to get an instant resume score, ATS compatibility check,
+          skill extraction, job description matching, missing keyword alerts, and downloadable PDF reports.
+        </p>
+        <div class="d-flex flex-wrap gap-3">
+          {% if is_logged_in %}
+            <a href="{{ url_for('upload') }}" class="btn btn-gradient btn-lg">
+              <i class="bi bi-cloud-arrow-up me-2"></i>Analyze My Resume
+            </a>
+            <a href="{{ url_for('dashboard') }}" class="btn btn-outline-brand btn-lg">
+              <i class="bi bi-speedometer2 me-2"></i>Open Dashboard
+            </a>
+          {% else %}
+            <a href="{{ url_for('register') }}" class="btn btn-gradient btn-lg">
+              <i class="bi bi-rocket-takeoff me-2"></i>Start Free Analysis
+            </a>
+            <a href="{{ url_for('login') }}" class="btn btn-outline-brand btn-lg">
+              <i class="bi bi-box-arrow-in-right me-2"></i>Login
+            </a>
+          {% endif %}
+        </div>
+
+        <div class="row g-3 mt-4 pt-2">
+          <div class="col-4">
+            <div class="fw-bold fs-4 text-primary">100+</div>
+            <div class="small text-muted">Skills Detected</div>
+          </div>
+          <div class="col-4">
+            <div class="fw-bold fs-4 text-gradient">ATS Ready</div>
+            <div class="small text-muted">Real Parsing Checks</div>
+          </div>
+          <div class="col-4">
+            <div class="fw-bold fs-4 text-primary">PDF</div>
+            <div class="small text-muted">Instant Reports</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Animated Hero Preview Card -->
+      <div class="col-lg-6 fade-up delay-2">
+        <div class="hero-preview-card">
+          <div class="d-flex justify-content-between align-items-center mb-4">
+            <div>
+              <span class="badge bg-primary-subtle text-primary rounded-pill mb-1">Live AI Preview</span>
+              <h5 class="fw-bold mb-0">Software_Engineer_Resume.pdf</h5>
+            </div>
+            <span class="badge bg-success-subtle text-success rounded-pill px-3 py-2">
+              <i class="bi bi-check-circle me-1"></i>Analyzed
+            </span>
+          </div>
+
+          <div class="row text-center g-3 mb-4">
+            <div class="col-4">
+              <div class="circular-gauge gauge-sm" data-score="86" data-suffix="">
+                <svg viewBox="0 0 140 140">
+                  <circle class="gauge-bg" cx="70" cy="70" r="56"></circle>
+                  <circle class="gauge-progress" cx="70" cy="70" r="56"></circle>
+                </svg>
+                <div class="gauge-center">
+                  <span class="gauge-value">86</span>
+                  <span class="gauge-unit">/100</span>
+                </div>
+              </div>
+              <div class="small fw-semibold mt-2">Resume Score</div>
+            </div>
+            <div class="col-4">
+              <div class="circular-gauge gauge-sm" data-score="82" data-color="#4f46e5">
+                <svg viewBox="0 0 140 140">
+                  <circle class="gauge-bg" cx="70" cy="70" r="56"></circle>
+                  <circle class="gauge-progress" cx="70" cy="70" r="56"></circle>
+                </svg>
+                <div class="gauge-center">
+                  <span class="gauge-value">82</span>
+                  <span class="gauge-unit">ATS</span>
+                </div>
+              </div>
+              <div class="small fw-semibold mt-2">ATS Score</div>
+            </div>
+            <div class="col-4">
+              <div class="circular-gauge gauge-sm" data-score="78" data-suffix="%" data-color="#7c3aed">
+                <svg viewBox="0 0 140 140">
+                  <circle class="gauge-bg" cx="70" cy="70" r="56"></circle>
+                  <circle class="gauge-progress" cx="70" cy="70" r="56"></circle>
+                </svg>
+                <div class="gauge-center">
+                  <span class="gauge-value">78%</span>
+                  <span class="gauge-unit">Match</span>
+                </div>
+              </div>
+              <div class="small fw-semibold mt-2">Job Match</div>
+            </div>
+          </div>
+
+          <div class="mb-3">
+            <div class="small fw-semibold text-muted mb-2">Detected Technical Skills</div>
+            <span class="skill-pill pill-tech">Python</span>
+            <span class="skill-pill pill-tech">Flask</span>
+            <span class="skill-pill pill-tech">MySQL</span>
+            <span class="skill-pill pill-tech">JavaScript</span>
+            <span class="skill-pill pill-tech">Bootstrap</span>
+          </div>
+          <div>
+            <div class="small fw-semibold text-muted mb-2">Suggested Keywords to Add</div>
+            <span class="skill-pill pill-missing"><i class="bi bi-plus-circle"></i>Docker</span>
+            <span class="skill-pill pill-missing"><i class="bi bi-plus-circle"></i>Unit Testing</span>
+            <span class="skill-pill pill-missing"><i class="bi bi-plus-circle"></i>CI/CD</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Features Section -->
+<section class="py-5">
+  <div class="container">
+    <div class="text-center mx-auto mb-5" style="max-width: 650px;">
+      <span class="hero-badge mb-2">Core Capabilities</span>
+      <h2 class="fw-bold mb-2">Everything You Need to Beat the ATS</h2>
+      <p class="text-muted">Built for students, freshers, and job seekers who want clear, actionable feedback before applying.</p>
+    </div>
+
+    <div class="row g-4">
+      <div class="col-md-6 col-lg-4 fade-up delay-1">
+        <div class="card-modern card-hover p-4 h-100">
+          <div class="feature-icon-box"><i class="bi bi-file-earmark-text"></i></div>
+          <h5 class="fw-bold">Auto PDF &amp; DOCX Parsing</h5>
+          <p class="text-muted small mb-0">Securely upload resumes up to 5 MB. Text is extracted automatically from paragraphs and formatted tables.</p>
+        </div>
+      </div>
+      <div class="col-md-6 col-lg-4 fade-up delay-2">
+        <div class="card-modern card-hover p-4 h-100">
+          <div class="feature-icon-box"><i class="bi bi-shield-check"></i></div>
+          <h5 class="fw-bold">ATS Compatibility Score</h5>
+          <p class="text-muted small mb-0">Checks contact parseability, standard section headings, length, bullet impact, and clean formatting.</p>
+        </div>
+      </div>
+      <div class="col-md-6 col-lg-4 fade-up delay-3">
+        <div class="card-modern card-hover p-4 h-100">
+          <div class="feature-icon-box"><i class="bi bi-diagram-3"></i></div>
+          <h5 class="fw-bold">Skill &amp; Keyword Intelligence</h5>
+          <p class="text-muted small mb-0">Automatically separates technical and soft skills while spotting critical missing keywords for your target role.</p>
+        </div>
+      </div>
+      <div class="col-md-6 col-lg-4 fade-up delay-1">
+        <div class="card-modern card-hover p-4 h-100">
+          <div class="feature-icon-box"><i class="bi bi-briefcase"></i></div>
+          <h5 class="fw-bold">Job Description Matching</h5>
+          <p class="text-muted small mb-0">Compare your resume against saved templates or any pasted JD using TF-IDF cosine similarity and skill overlap.</p>
+        </div>
+      </div>
+      <div class="col-md-6 col-lg-4 fade-up delay-2">
+        <div class="card-modern card-hover p-4 h-100">
+          <div class="feature-icon-box"><i class="bi bi-lightbulb"></i></div>
+          <h5 class="fw-bold">AI Improvement Suggestions</h5>
+          <p class="text-muted small mb-0">Get prioritized High, Medium, and Low recommendations to sharpen wording, impact metrics, and structure.</p>
+        </div>
+      </div>
+      <div class="col-md-6 col-lg-4 fade-up delay-3">
+        <div class="card-modern card-hover p-4 h-100">
+          <div class="feature-icon-box"><i class="bi bi-file-earmark-pdf"></i></div>
+          <h5 class="fw-bold">PDF Reports &amp; History</h5>
+          <p class="text-muted small mb-0">Download polished PDF analysis reports and track your resume improvement progress over time in MySQL.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- How It Works -->
+<section class="py-5 bg-soft-brand">
+  <div class="container">
+    <div class="text-center mb-5">
+      <h2 class="fw-bold mb-2">How It Works in 3 Simple Steps</h2>
+      <p class="text-muted">From upload to job-ready insights in seconds.</p>
+    </div>
+    <div class="row g-4 text-center">
+      <div class="col-md-4">
+        <div class="card-modern p-4 h-100">
+          <div class="step-badge mb-3">1</div>
+          <h5 class="fw-bold">Upload Your Resume</h5>
+          <p class="text-muted small mb-0">Drop your PDF or DOCX resume and optionally choose or paste a target job description.</p>
+        </div>
+      </div>
+      <div class="col-md-4">
+        <div class="card-modern p-4 h-100">
+          <div class="step-badge mb-3">2</div>
+          <h5 class="fw-bold">AI Analyzes Everything</h5>
+          <p class="text-muted small mb-0">Our NLP engine scores content, ATS readability, skills, education, experience, and job match.</p>
+        </div>
+      </div>
+      <div class="col-md-4">
+        <div class="card-modern p-4 h-100">
+          <div class="step-badge mb-3">3</div>
+          <h5 class="fw-bold">Improve &amp; Download PDF</h5>
+          <p class="text-muted small mb-0">Follow personalized tips, track scores on your dashboard, and export a shareable PDF report.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- CTA Banner -->
+<section class="py-5">
+  <div class="container">
+    <div class="bg-gradient-brand rounded-4 p-5 text-center shadow-lg">
+      <h2 class="fw-bold mb-2">Ready to Upgrade Your Resume?</h2>
+      <p class="opacity-75 mb-4 mx-auto" style="max-width: 560px;">
+        Create your free account now, upload your resume, and see exactly how recruiters and ATS systems read it.
+      </p>
+      {% if is_logged_in %}
+        <a href="{{ url_for('upload') }}" class="btn btn-light btn-lg fw-semibold text-primary px-4 rounded-3">
+          <i class="bi bi-cloud-arrow-up me-2"></i>Upload Resume Now
+        </a>
+      {% else %}
+        <a href="{{ url_for('register') }}" class="btn btn-light btn-lg fw-semibold text-primary px-4 rounded-3">
+          <i class="bi bi-person-plus me-2"></i>Create Free Account
+        </a>
+      {% endif %}
+    </div>
+  </div>
+</section>
+{% endblock %}

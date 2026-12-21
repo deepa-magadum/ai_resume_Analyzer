@@ -1,0 +1,112 @@
+{% extends "base.html" %}
+{% block title %}Analyze Resume{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+  <div class="row justify-content-center">
+    <div class="col-lg-10 col-xl-9">
+      <div class="d-flex flex-wrap justify-content-between align-items-center mb-4">
+        <div>
+          <h2 class="fw-bold mb-1">Upload &amp; <span class="text-gradient">Analyze Resume</span></h2>
+          <p class="text-muted small mb-0">Upload a PDF or DOCX file (max 5 MB) to extract text and run full AI/ATS analysis.</p>
+        </div>
+        <a href="{{ url_for('dashboard') }}" class="btn btn-outline-brand btn-sm">
+          <i class="bi bi-arrow-left me-1"></i>Back to Dashboard
+        </a>
+      </div>
+
+      <form method="POST" action="{{ url_for('upload') }}" enctype="multipart/form-data" data-loading="true">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}" />
+
+        <!-- Step 1: Resume File Dropzone -->
+        <div class="card-modern p-4 mb-4">
+          <h5 class="fw-bold mb-3">
+            <span class="badge bg-gradient-brand rounded-pill me-2">1</span>Select Your Resume File
+          </h5>
+
+          <input type="file" id="resumeFileInput" name="resume" accept=".pdf,.docx" class="d-none" required />
+          <div class="dropzone" id="resumeDropzone">
+            <div class="dropzone-icon"><i class="bi bi-cloud-arrow-up"></i></div>
+            <h5 class="fw-bold mb-1">Drag &amp; drop your resume here</h5>
+            <p class="text-muted small mb-2">or click to browse from your computer</p>
+            <span class="badge bg-white border text-primary rounded-pill px-3 py-2">
+              <i class="bi bi-file-earmark-pdf me-1"></i>PDF
+              &nbsp;|&nbsp;
+              <i class="bi bi-file-earmark-word me-1"></i>DOCX
+              &nbsp;|&nbsp; Max 5 MB
+            </span>
+          </div>
+
+          <div id="selectedFileInfo" class="alert alert-primary d-none mt-3 mb-0 d-flex align-items-center justify-content-between rounded-3 border-0">
+            <div class="d-flex align-items-center gap-2">
+              <i class="bi bi-file-earmark-check-fill fs-4 text-primary"></i>
+              <div>
+                <div class="fw-bold small" id="selectedFileName"></div>
+                <div class="text-muted" style="font-size: 0.78rem;" id="selectedFileSize"></div>
+              </div>
+            </div>
+            <span class="badge bg-success rounded-pill">Ready</span>
+          </div>
+        </div>
+
+        <!-- Step 2: Optional Job Description Comparison -->
+        <div class="card-modern p-4 mb-4">
+          <div class="d-flex flex-wrap justify-content-between align-items-center mb-3">
+            <h5 class="fw-bold mb-0">
+              <span class="badge bg-gradient-brand rounded-pill me-2">2</span>Compare With a Job Description
+              <span class="badge bg-light text-muted border ms-1 fw-normal">Optional</span>
+            </h5>
+          </div>
+
+          <div class="mb-3">
+            <label class="form-label small fw-semibold" for="jdPresetSelect">Choose a Role Template or Saved Job Description</label>
+            <select class="form-select" id="jdPresetSelect" name="jd_id">
+              <option value="">-- General Resume Check (No specific JD) --</option>
+              {% for jd in job_descriptions %}
+                <option value="{{ jd.id }}">
+                  {{ jd.title }} — {{ jd.company }}{% if jd.is_preset %} (Template){% endif %}
+                </option>
+              {% endfor %}
+            </select>
+          </div>
+
+          <div class="text-center text-muted small fw-semibold my-2">— OR PASTE A CUSTOM JOB DESCRIPTION —</div>
+
+          <div class="row g-3 mt-1">
+            <div class="col-md-6">
+              <label class="form-label small fw-semibold" for="customJdTitle">Job Title</label>
+              <input type="text" class="form-control" id="customJdTitle" name="custom_jd_title"
+                     placeholder="e.g., Python Flask Developer" />
+            </div>
+            <div class="col-md-6">
+              <label class="form-label small fw-semibold" for="customJdCompany">Company Name</label>
+              <input type="text" class="form-control" id="customJdCompany" name="custom_jd_company"
+                     placeholder="e.g., Acme Tech Solutions" />
+            </div>
+            <div class="col-12">
+              <label class="form-label small fw-semibold" for="customJdText">Job Description Text</label>
+              <textarea class="form-control" id="customJdText" name="custom_jd_text" rows="5"
+                        placeholder="Paste the job responsibilities and required skills here to calculate your exact match percentage and missing keywords..."></textarea>
+            </div>
+            <div class="col-12">
+              <div class="form-check">
+                <input class="form-check-input" type="checkbox" value="1" id="saveJdCheck" name="save_jd" checked />
+                <label class="form-check-label small text-muted" for="saveJdCheck">
+                  Save this custom job description to my account for future comparisons
+                </label>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="d-grid d-sm-flex justify-content-sm-end gap-2">
+          <a href="{{ url_for('dashboard') }}" class="btn btn-outline-brand">Cancel</a>
+          <button type="submit" class="btn btn-gradient btn-lg px-5">
+            <i class="bi bi-stars me-2"></i>Run AI Resume Analysis
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

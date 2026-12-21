@@ -1,0 +1,124 @@
+{% extends "base.html" %}
+{% block title %}Analysis History{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+    <div>
+      <h2 class="fw-bold mb-1">Analysis <span class="text-gradient">History</span></h2>
+      <p class="text-muted small mb-0">View, re-compare, download PDF reports, or manage all your past resume analyses.</p>
+    </div>
+    <a href="{{ url_for('upload') }}" class="btn btn-gradient">
+      <i class="bi bi-plus-circle me-1"></i>New Analysis
+    </a>
+  </div>
+
+  <!-- Filter Bar -->
+  <div class="card-modern p-3 mb-4">
+    <form method="GET" action="{{ url_for('history') }}" class="row g-2 align-items-end">
+      <div class="col-md-6">
+        <label class="form-label small fw-semibold mb-1" for="historySearch">Search filename or target role</label>
+        <input type="text" class="form-control" id="historySearch" name="q" value="{{ search }}"
+               placeholder="e.g., Python Developer, resume.pdf" />
+      </div>
+      <div class="col-md-3">
+        <label class="form-label small fw-semibold mb-1" for="minScoreSelect">Minimum Resume Score</label>
+        <select class="form-select" id="minScoreSelect" name="min_score">
+          <option value="">All scores</option>
+          <option value="80" {% if min_score == '80' %}selected{% endif %}>80+ (Excellent)</option>
+          <option value="65" {% if min_score == '65' %}selected{% endif %}>65+ (Strong)</option>
+          <option value="50" {% if min_score == '50' %}selected{% endif %}>50+ (Average+)</option>
+        </select>
+      </div>
+      <div class="col-md-3 d-flex gap-2">
+        <button type="submit" class="btn btn-gradient flex-grow-1">
+          <i class="bi bi-search me-1"></i>Filter
+        </button>
+        <a href="{{ url_for('history') }}" class="btn btn-outline-brand" title="Reset">
+          <i class="bi bi-arrow-counterclockwise"></i>
+        </a>
+      </div>
+    </form>
+  </div>
+
+  <!-- History Table -->
+  <div class="card-modern p-4">
+    {% if analyses %}
+      <div class="table-responsive">
+        <table class="table table-modern align-middle mb-0">
+          <thead>
+            <tr>
+              <th>Resume File</th>
+              <th>Target Role</th>
+              <th>Analyzed On</th>
+              <th class="text-center">Resume Score</th>
+              <th class="text-center">ATS Score</th>
+              <th class="text-center">Job Match</th>
+              <th class="text-end">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for item in analyses %}
+            <tr>
+              <td>
+                <div class="fw-semibold text-dark small">
+                  <i class="bi {% if item.file_type == 'pdf' %}bi-file-earmark-pdf text-danger{% else %}bi-file-earmark-word text-primary{% endif %} me-1"></i>
+                  {{ item.original_filename }}
+                </div>
+                <div class="text-muted" style="font-size: 0.74rem;">
+                  {{ ((item.file_size or 0) / 1024) | round(1) }} KB &bull; {{ item.ai_source }}
+                </div>
+              </td>
+              <td class="small">{{ item.target_role }}</td>
+              <td class="small text-muted">{{ item.analyzed_at.strftime('%d %b %Y, %H:%M') if item.analyzed_at else '' }}</td>
+              <td class="text-center">
+                <span class="score-badge {% if item.resume_score >= 75 %}score-high{% elif item.resume_score >= 50 %}score-mid{% else %}score-low{% endif %}">
+                  {{ item.resume_score }}/100
+                </span>
+              </td>
+              <td class="text-center">
+                <span class="score-badge {% if item.ats_score >= 75 %}score-high{% elif item.ats_score >= 50 %}score-mid{% else %}score-low{% endif %}">
+                  {{ item.ats_score }}
+                </span>
+              </td>
+              <td class="text-center">
+                <span class="score-badge {% if item.job_match_score >= 75 %}score-high{% elif item.job_match_score >= 50 %}score-mid{% else %}score-low{% endif %}">
+                  {{ item.job_match_score }}%
+                </span>
+              </td>
+              <td class="text-end text-nowrap">
+                <a href="{{ url_for('view_analysis', analysis_id=item.id) }}" class="btn btn-sm btn-outline-primary rounded-3" title="View Full Report">
+                  <i class="bi bi-eye"></i>
+                </a>
+                <a href="{{ url_for('compare', resume_id=item.resume_id) }}" class="btn btn-sm btn-outline-info rounded-3" title="Compare With Another JD">
+                  <i class="bi bi-briefcase"></i>
+                </a>
+                <a href="{{ url_for('download_pdf', analysis_id=item.id) }}" class="btn btn-sm btn-outline-secondary rounded-3" title="Download PDF Report">
+                  <i class="bi bi-file-earmark-pdf"></i>
+                </a>
+                <form method="POST" action="{{ url_for('delete_analysis', analysis_id=item.id) }}" class="d-inline"
+                      onsubmit="return confirm('Are you sure you want to delete this analysis report?');">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token }}" />
+                  <button type="submit" class="btn btn-sm btn-outline-danger rounded-3" title="Delete">
+                    <i class="bi bi-trash"></i>
+                  </button>
+                </form>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <div class="text-center py-5">
+        <i class="bi bi-inbox fs-1 text-muted opacity-50"></i>
+        <h5 class="fw-bold mt-2">No Analysis Records Found</h5>
+        <p class="small text-muted mb-3">
+          {% if search or min_score %}Try clearing your search filters.{% else %}Upload your first resume to start tracking your history.{% endif %}
+        </p>
+        <a href="{{ url_for('upload') }}" class="btn btn-gradient">Analyze Resume</a>
+      </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

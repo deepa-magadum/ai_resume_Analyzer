@@ -1,0 +1,313 @@
+{% extends "base.html" %}
+{% block title %}Dashboard{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+  <!-- Header Row -->
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+    <div>
+      <h2 class="fw-bold mb-1">Welcome, <span class="text-gradient">{{ current_user_name }}</span></h2>
+      <p class="text-muted small mb-0">Track your resume quality, ATS readiness, skills, and job matching progress.</p>
+    </div>
+    <div class="d-flex gap-2">
+      <a href="{{ url_for('compare') }}" class="btn btn-outline-brand">
+        <i class="bi bi-briefcase me-1"></i>Compare JD
+      </a>
+      <a href="{{ url_for('upload') }}" class="btn btn-gradient">
+        <i class="bi bi-cloud-arrow-up me-1"></i>Analyze New Resume
+      </a>
+    </div>
+  </div>
+
+  <!-- KPI Cards -->
+  <div class="row g-4 mb-4">
+    <div class="col-sm-6 col-xl-3 fade-up">
+      <div class="card-modern kpi-card h-100">
+        <div class="d-flex justify-content-between align-items-start">
+          <div>
+            <div class="small text-muted fw-semibold mb-1">TOTAL ANALYSES</div>
+            <div class="display-6 fw-bold text-dark">{{ total_analyses }}</div>
+            <div class="small text-muted">{{ saved_jds_count }} saved job description(s)</div>
+          </div>
+          <div class="kpi-icon blue"><i class="bi bi-file-earmark-check"></i></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-sm-6 col-xl-3 fade-up delay-1">
+      <div class="card-modern kpi-card h-100">
+        <div class="d-flex justify-content-between align-items-start">
+          <div>
+            <div class="small text-muted fw-semibold mb-1">AVG RESUME SCORE</div>
+            <div class="display-6 fw-bold text-primary">{{ avg_resume_score }}<span class="fs-6 text-muted">/100</span></div>
+            <div class="small text-muted">Content, skills &amp; impact</div>
+          </div>
+          <div class="kpi-icon purple"><i class="bi bi-award"></i></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-sm-6 col-xl-3 fade-up delay-2">
+      <div class="card-modern kpi-card h-100">
+        <div class="d-flex justify-content-between align-items-start">
+          <div>
+            <div class="small text-muted fw-semibold mb-1">AVG ATS SCORE</div>
+            <div class="display-6 fw-bold" style="color: #4f46e5;">{{ avg_ats_score }}<span class="fs-6 text-muted">/100</span></div>
+            <div class="small text-muted">Parser compatibility</div>
+          </div>
+          <div class="kpi-icon emerald"><i class="bi bi-shield-check"></i></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-sm-6 col-xl-3 fade-up delay-3">
+      <div class="card-modern kpi-card h-100">
+        <div class="d-flex justify-content-between align-items-start">
+          <div>
+            <div class="small text-muted fw-semibold mb-1">BEST JOB MATCH</div>
+            <div class="display-6 fw-bold text-success">{{ best_job_match }}<span class="fs-6 text-muted">%</span></div>
+            <div class="small text-muted">Highest role similarity</div>
+          </div>
+          <div class="kpi-icon amber"><i class="bi bi-graph-up-arrow"></i></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Charts Row -->
+  <div class="row g-4 mb-4">
+    <div class="col-lg-8">
+      <div class="card-modern p-4 h-100">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+          <div>
+            <h5 class="fw-bold mb-0">Score Progress Trend</h5>
+            <div class="small text-muted">Resume, ATS, and Job Match scores across your recent scans</div>
+          </div>
+          <span class="badge bg-primary-subtle text-primary rounded-pill">Last 10</span>
+        </div>
+        {% if total_analyses > 0 %}
+          <div style="position: relative; height: 270px;">
+            <canvas id="scoreTrendChart"></canvas>
+          </div>
+        {% else %}
+          <div class="text-center py-5 text-muted">
+            <i class="bi bi-bar-chart-line fs-1 opacity-50"></i>
+            <p class="mt-2 mb-0 small">Upload your first resume to see your interactive score trend chart.</p>
+          </div>
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="col-lg-4">
+      <div class="card-modern p-4 h-100">
+        <h5 class="fw-bold mb-0">Latest Skills Mix</h5>
+        <div class="small text-muted mb-3">Technical vs Soft skills detected</div>
+        {% if latest_tech_count > 0 or latest_soft_count > 0 %}
+          <div style="position: relative; height: 210px;">
+            <canvas id="skillsMixChart"></canvas>
+          </div>
+          <div class="d-flex justify-content-around text-center mt-3 small">
+            <div>
+              <div class="fw-bold text-primary fs-5">{{ latest_tech_count }}</div>
+              <div class="text-muted">Technical</div>
+            </div>
+            <div>
+              <div class="fw-bold fs-5" style="color:#7c3aed;">{{ latest_soft_count }}</div>
+              <div class="text-muted">Soft Skills</div>
+            </div>
+          </div>
+        {% else %}
+          <div class="text-center py-5 text-muted">
+            <i class="bi bi-pie-chart fs-1 opacity-50"></i>
+            <p class="mt-2 mb-0 small">No skills data yet.</p>
+          </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <!-- Top Skills + Recent Analyses -->
+  <div class="row g-4">
+    <div class="col-lg-4">
+      <div class="card-modern p-4 h-100">
+        <h5 class="fw-bold mb-1">Top Detected Skills</h5>
+        <p class="small text-muted mb-3">Most frequent technical skills across your resumes</p>
+        {% if top_skills %}
+          <div class="d-flex flex-column gap-3">
+            {% set max_count = top_skills[0][1] %}
+            {% for skill_name, count in top_skills %}
+              <div>
+                <div class="d-flex justify-content-between small fw-semibold mb-1">
+                  <span>{{ skill_name }}</span>
+                  <span class="text-muted">{{ count }}x</span>
+                </div>
+                <div class="progress progress-modern" style="height: 8px;">
+                  <div class="progress-bar bg-gradient-brand" style="width: {{ (count / max_count * 100)|round|int }}%;"></div>
+                </div>
+              </div>
+            {% endfor %}
+          </div>
+        {% else %}
+          <p class="small text-muted mb-0">Analyze a resume to discover your strongest technical skills.</p>
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="col-lg-8">
+      <div class="card-modern p-4 h-100">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+          <div>
+            <h5 class="fw-bold mb-0">Recent Resume Analyses</h5>
+            <div class="small text-muted">Quick access to your latest reports</div>
+          </div>
+          <a href="{{ url_for('history') }}" class="btn btn-sm btn-outline-brand">View All</a>
+        </div>
+
+        {% if recent_analyses %}
+          <div class="table-responsive">
+            <table class="table table-modern align-middle mb-0">
+              <thead>
+                <tr>
+                  <th>Resume</th>
+                  <th>Target Role</th>
+                  <th class="text-center">Score</th>
+                  <th class="text-center">ATS</th>
+                  <th class="text-center">Match</th>
+                  <th class="text-end">Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for item in recent_analyses %}
+                <tr>
+                  <td>
+                    <div class="fw-semibold small text-dark">{{ item.original_filename }}</div>
+                    <div class="text-muted" style="font-size: 0.75rem;">{{ item.analyzed_at.strftime('%d %b %Y, %H:%M') if item.analyzed_at else '' }}</div>
+                  </td>
+                  <td class="small text-muted">{{ item.target_role }}</td>
+                  <td class="text-center">
+                    <span class="score-badge {% if item.resume_score >= 75 %}score-high{% elif item.resume_score >= 50 %}score-mid{% else %}score-low{% endif %}">
+                      {{ item.resume_score }}
+                    </span>
+                  </td>
+                  <td class="text-center">
+                    <span class="score-badge {% if item.ats_score >= 75 %}score-high{% elif item.ats_score >= 50 %}score-mid{% else %}score-low{% endif %}">
+                      {{ item.ats_score }}
+                    </span>
+                  </td>
+                  <td class="text-center">
+                    <span class="score-badge {% if item.job_match_score >= 75 %}score-high{% elif item.job_match_score >= 50 %}score-mid{% else %}score-low{% endif %}">
+                      {{ item.job_match_score }}%
+                    </span>
+                  </td>
+                  <td class="text-end text-nowrap">
+                    <a href="{{ url_for('view_analysis', analysis_id=item.id) }}" class="btn btn-sm btn-outline-primary rounded-3" title="View Report">
+                      <i class="bi bi-eye"></i>
+                    </a>
+                    <a href="{{ url_for('download_pdf', analysis_id=item.id) }}" class="btn btn-sm btn-outline-secondary rounded-3" title="Download PDF">
+                      <i class="bi bi-file-earmark-pdf"></i>
+                    </a>
+                  </td>
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        {% else %}
+          <div class="text-center py-5">
+            <div class="dropzone-icon mb-3"><i class="bi bi-cloud-arrow-up"></i></div>
+            <h5 class="fw-bold">No Analyses Yet</h5>
+            <p class="text-muted small mb-3">Upload your PDF or DOCX resume to receive instant AI scores and tips.</p>
+            <a href="{{ url_for('upload') }}" class="btn btn-gradient">
+              <i class="bi bi-plus-circle me-1"></i>Analyze Your First Resume
+            </a>
+          </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  document.addEventListener("DOMContentLoaded", () => {
+    const trendCanvas = document.getElementById("scoreTrendChart");
+    if (trendCanvas) {
+      new Chart(trendCanvas, {
+        type: "line",
+        data: {
+          labels: {{ chart_labels | tojson }},
+          datasets: [
+            {
+              label: "Resume Score",
+              data: {{ chart_resume_scores | tojson }},
+              borderColor: "#2563eb",
+              backgroundColor: "rgba(37, 99, 235, 0.12)",
+              tension: 0.35,
+              fill: true,
+              borderWidth: 2.5,
+              pointRadius: 4,
+            },
+            {
+              label: "ATS Score",
+              data: {{ chart_ats_scores | tojson }},
+              borderColor: "#4f46e5",
+              backgroundColor: "transparent",
+              tension: 0.35,
+              borderWidth: 2.5,
+              pointRadius: 4,
+            },
+            {
+              label: "Job Match %",
+              data: {{ chart_match_scores | tojson }},
+              borderColor: "#7c3aed",
+              backgroundColor: "transparent",
+              borderDash: [6, 4],
+              tension: 0.35,
+              borderWidth: 2,
+              pointRadius: 4,
+            },
+          ],
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          scales: {
+            y: { beginAtZero: true, max: 100, grid: { color: "#f1f5f9" } },
+            x: { grid: { display: false } },
+          },
+          plugins: {
+            legend: { position: "bottom", labels: { usePointStyle: true, padding: 16 } },
+          },
+        },
+      });
+    }
+
+    const skillsCanvas = document.getElementById("skillsMixChart");
+    if (skillsCanvas) {
+      new Chart(skillsCanvas, {
+        type: "doughnut",
+        data: {
+          labels: ["Technical Skills", "Soft Skills"],
+          datasets: [
+            {
+              data: [{{ latest_tech_count }}, {{ latest_soft_count }}],
+              backgroundColor: ["#2563eb", "#7c3aed"],
+              borderWidth: 0,
+              hoverOffset: 6,
+            },
+          ],
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          cutout: "68%",
+          plugins: {
+            legend: { display: false },
+          },
+        },
+      });
+    }
+  });
+</script>
+{% endblock %}

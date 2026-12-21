@@ -1,0 +1,375 @@
+{% extends "base.html" %}
+{% block title %}Analysis Report{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+  <!-- Header Banner -->
+  <div class="bg-gradient-brand rounded-4 p-4 mb-4 shadow-sm">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+      <div>
+        <span class="badge bg-white text-primary rounded-pill mb-2 px-3 py-1 fw-semibold">
+          <i class="bi bi-cpu me-1"></i>{{ analysis.ai_source }}
+        </span>
+        <h2 class="fw-bold mb-1">{{ analysis.original_filename }}</h2>
+        <div class="small opacity-75">
+          <i class="bi bi-briefcase me-1"></i>Target Role: <strong>{{ analysis.target_role }}</strong>
+          &nbsp;|&nbsp;
+          <i class="bi bi-calendar3 me-1"></i>{{ analysis.analyzed_at.strftime('%d %b %Y, %H:%M') if analysis.analyzed_at else '' }}
+          &nbsp;|&nbsp;
+          <i class="bi bi-file-earmark me-1"></i>{{ analysis.file_type | upper }}
+        </div>
+      </div>
+      <div class="d-flex flex-wrap gap-2">
+        <a href="{{ url_for('compare', resume_id=analysis.resume_id) }}" class="btn btn-outline-light fw-semibold rounded-3">
+          <i class="bi bi-arrow-repeat me-1"></i>Compare Another JD
+        </a>
+        <a href="{{ url_for('download_pdf', analysis_id=analysis.id) }}" class="btn btn-light text-primary fw-bold rounded-3">
+          <i class="bi bi-file-earmark-pdf-fill me-1"></i>Download PDF Report
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <!-- 3 Circular Score Indicators -->
+  <div class="row g-4 mb-4 text-center">
+    <div class="col-md-4 fade-up">
+      <div class="card-modern p-4 h-100">
+        <div class="circular-gauge" data-score="{{ analysis.resume_score }}">
+          <svg viewBox="0 0 140 140">
+            <circle class="gauge-bg" cx="70" cy="70" r="58"></circle>
+            <circle class="gauge-progress" cx="70" cy="70" r="58"></circle>
+          </svg>
+          <div class="gauge-center">
+            <span class="gauge-value">{{ analysis.resume_score }}</span>
+            <span class="gauge-unit">/ 100</span>
+          </div>
+        </div>
+        <h5 class="fw-bold mt-3 mb-1">Overall Resume Score</h5>
+        <p class="small text-muted mb-0">
+          {% if analysis.resume_score >= 75 %}Excellent! Your resume is strong and well-structured.
+          {% elif analysis.resume_score >= 50 %}Good base, with clear room for targeted polish.
+          {% else %}Needs improvement — review the High priority tips below.{% endif %}
+        </p>
+      </div>
+    </div>
+
+    <div class="col-md-4 fade-up delay-1">
+      <div class="card-modern p-4 h-100">
+        <div class="circular-gauge" data-score="{{ analysis.ats_score }}">
+          <svg viewBox="0 0 140 140">
+            <circle class="gauge-bg" cx="70" cy="70" r="58"></circle>
+            <circle class="gauge-progress" cx="70" cy="70" r="58"></circle>
+          </svg>
+          <div class="gauge-center">
+            <span class="gauge-value">{{ analysis.ats_score }}</span>
+            <span class="gauge-unit">ATS</span>
+          </div>
+        </div>
+        <h5 class="fw-bold mt-3 mb-1">ATS Compatibility</h5>
+        <p class="small text-muted mb-0">
+          Measures parseability, headings, contact fields, length ({{ analysis.score_breakdown.word_count or 0 }} words), and formatting.
+        </p>
+      </div>
+    </div>
+
+    <div class="col-md-4 fade-up delay-2">
+      <div class="card-modern p-4 h-100">
+        <div class="circular-gauge" data-score="{{ analysis.job_match_score }}" data-suffix="%">
+          <svg viewBox="0 0 140 140">
+            <circle class="gauge-bg" cx="70" cy="70" r="58"></circle>
+            <circle class="gauge-progress" cx="70" cy="70" r="58"></circle>
+          </svg>
+          <div class="gauge-center">
+            <span class="gauge-value">{{ analysis.job_match_score }}%</span>
+            <span class="gauge-unit">MATCH</span>
+          </div>
+        </div>
+        <h5 class="fw-bold mt-3 mb-1">Job Match Percentage</h5>
+        <p class="small text-muted mb-0">
+          {% if analysis.score_breakdown.has_jd %}
+            TF-IDF text similarity: <strong>{{ analysis.score_breakdown.tfidf_similarity }}%</strong>
+          {% else %}
+            Compared against core industry keywords
+          {% endif %}
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Breakdown Charts Row -->
+  <div class="row g-4 mb-4">
+    <div class="col-lg-6">
+      <div class="card-modern p-4 h-100">
+        <h5 class="fw-bold mb-1">Resume Score Breakdown</h5>
+        <p class="small text-muted mb-3">How your overall score out of 100 was calculated</p>
+        {% set res_parts = analysis.score_breakdown.resume_components or {} %}
+        {% for label, vals in res_parts.items() %}
+          {% set pct = ((vals.score / vals.max) * 100) | round | int if vals.max else 0 %}
+          <div class="mb-3">
+            <div class="d-flex justify-content-between small fw-semibold mb-1">
+              <span>{{ label }}</span>
+              <span class="text-primary">{{ vals.score }} / {{ vals.max }}</span>
+            </div>
+            <div class="progress progress-modern">
+              <div class="progress-bar bg-gradient-brand" style="width: {{ pct }}%;"></div>
+            </div>
+          </div>
+        {% endfor %}
+      </div>
+    </div>
+
+    <div class="col-lg-6">
+      <div class="card-modern p-4 h-100">
+        <h5 class="fw-bold mb-1">ATS Readiness Breakdown</h5>
+        <p class="small text-muted mb-3">Visualized compatibility across key parser factors</p>
+        <div style="position: relative; height: 245px;">
+          <canvas id="atsBreakdownChart"></canvas>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Skills Row -->
+  <div class="row g-4 mb-4">
+    <div class="col-lg-6">
+      <div class="card-modern p-4 h-100">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+          <h5 class="fw-bold mb-0"><i class="bi bi-code-slash text-primary me-2"></i>Technical Skills</h5>
+          <span class="badge bg-primary-subtle text-primary rounded-pill">{{ analysis.technical_skills | length }} found</span>
+        </div>
+        {% if analysis.technical_skills %}
+          <div>
+            {% for skill in analysis.technical_skills %}
+              <span class="skill-pill pill-tech">{{ skill }}</span>
+            {% endfor %}
+          </div>
+        {% else %}
+          <p class="small text-muted mb-0">No recognized technical skills detected. Add a clear Technical Skills section.</p>
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="col-lg-6">
+      <div class="card-modern p-4 h-100">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+          <h5 class="fw-bold mb-0"><i class="bi bi-people-fill me-2" style="color:#7c3aed;"></i>Soft Skills</h5>
+          <span class="badge rounded-pill" style="background:#ede9fe;color:#5b21b6;">{{ analysis.soft_skills | length }} found</span>
+        </div>
+        {% if analysis.soft_skills %}
+          <div>
+            {% for skill in analysis.soft_skills %}
+              <span class="skill-pill pill-soft">{{ skill }}</span>
+            {% endfor %}
+          </div>
+        {% else %}
+          <p class="small text-muted mb-0">No explicit soft skills detected. Consider highlighting communication, teamwork, and leadership.</p>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <!-- Education & Work Experience -->
+  {% set edu = analysis.education_summary or {} %}
+  {% set exp = analysis.experience_summary or {} %}
+  <div class="row g-4 mb-4">
+    <div class="col-lg-6">
+      <div class="card-modern p-4 h-100">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+          <h5 class="fw-bold mb-0"><i class="bi bi-mortarboard-fill text-primary me-2"></i>Education Analysis</h5>
+          <span class="score-badge {% if edu.status == 'Strong' %}score-high{% elif edu.status == 'Good' %}score-mid{% else %}score-low{% endif %}">
+            {{ edu.status or 'N/A' }}
+          </span>
+        </div>
+        <ul class="list-group list-group-flush small">
+          <li class="list-group-item px-0 d-flex justify-content-between">
+            <span class="text-muted">Detected Degrees</span>
+            <span class="fw-semibold text-end">{{ edu.degrees | join(', ') if edu.degrees else 'Not detected' }}</span>
+          </li>
+          <li class="list-group-item px-0 d-flex justify-content-between">
+            <span class="text-muted">GPA / CGPA / Score</span>
+            <span class="fw-semibold">{{ edu.gpa_or_score or 'Not specified' }}</span>
+          </li>
+          <li class="list-group-item px-0 d-flex justify-content-between">
+            <span class="text-muted">Academic Years Found</span>
+            <span class="fw-semibold">{{ edu.years_found | join(', ') if edu.years_found else 'None' }}</span>
+          </li>
+          <li class="list-group-item px-0">
+            <span class="text-muted d-block mb-1">Institutions Identified</span>
+            <span class="fw-semibold">{{ edu.institutions | join(' | ') if edu.institutions else 'Not clearly identified' }}</span>
+          </li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="col-lg-6">
+      <div class="card-modern p-4 h-100">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+          <h5 class="fw-bold mb-0"><i class="bi bi-briefcase-fill me-2" style="color:#7c3aed;"></i>Experience Analysis</h5>
+          <span class="score-badge {% if exp.status == 'Strong' %}score-high{% elif exp.status == 'Good' %}score-mid{% else %}score-low{% endif %}">
+            {{ exp.status or 'N/A' }}
+          </span>
+        </div>
+        <ul class="list-group list-group-flush small">
+          <li class="list-group-item px-0 d-flex justify-content-between">
+            <span class="text-muted">Candidate Level</span>
+            <span class="fw-semibold">{{ exp.level or 'Entry-Level' }}</span>
+          </li>
+          <li class="list-group-item px-0 d-flex justify-content-between">
+            <span class="text-muted">Estimated Experience</span>
+            <span class="fw-semibold">{{ exp.estimated_years or 0 }} year(s)</span>
+          </li>
+          <li class="list-group-item px-0 d-flex justify-content-between">
+            <span class="text-muted">Internships / Projects</span>
+            <span class="fw-semibold">
+              Internship: {{ 'Yes' if exp.has_internship else 'No' }} &bull; Projects: {{ 'Yes' if exp.has_projects else 'No' }}
+            </span>
+          </li>
+          <li class="list-group-item px-0 d-flex justify-content-between">
+            <span class="text-muted">Action Verbs Used</span>
+            <span class="fw-semibold text-primary">{{ exp.action_verbs_count or 0 }} strong verb(s)</span>
+          </li>
+          <li class="list-group-item px-0 d-flex justify-content-between">
+            <span class="text-muted">Quantified Achievements</span>
+            <span class="fw-semibold text-success">{{ exp.quantified_metrics_count or 0 }} metric(s)</span>
+          </li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <!-- Matched & Missing Keywords -->
+  <div class="row g-4 mb-4">
+    <div class="col-lg-6">
+      <div class="card-modern p-4 h-100">
+        <h5 class="fw-bold mb-3 text-success"><i class="bi bi-check-circle-fill me-2"></i>Matched Keywords ({{ analysis.matched_keywords | length }})</h5>
+        {% if analysis.matched_keywords %}
+          {% for kw in analysis.matched_keywords %}
+            <span class="skill-pill pill-matched"><i class="bi bi-check2"></i>{{ kw }}</span>
+          {% endfor %}
+        {% else %}
+          <p class="small text-muted mb-0">No target keywords matched yet.</p>
+        {% endif %}
+      </div>
+    </div>
+    <div class="col-lg-6">
+      <div class="card-modern p-4 h-100">
+        <h5 class="fw-bold mb-3 text-danger"><i class="bi bi-exclamation-circle-fill me-2"></i>Missing Keywords ({{ analysis.missing_keywords | length }})</h5>
+        {% if analysis.missing_keywords %}
+          {% for kw in analysis.missing_keywords %}
+            <span class="skill-pill pill-missing"><i class="bi bi-plus-circle"></i>{{ kw }}</span>
+          {% endfor %}
+        {% else %}
+          <p class="small text-success fw-semibold mb-0">Awesome! Your resume already includes all target keywords.</p>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <!-- AI Improvement Suggestions -->
+  <div class="card-modern p-4 mb-4">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+      <div>
+        <h5 class="fw-bold mb-0"><i class="bi bi-lightbulb-fill text-warning me-2"></i>AI-Powered Improvement Suggestions</h5>
+        <div class="small text-muted">Prioritized steps to increase your interview callback rate</div>
+      </div>
+      <span class="badge bg-primary-subtle text-primary rounded-pill">{{ analysis.suggestions | length }} recommendations</span>
+    </div>
+    <div class="row g-3">
+      {% for tip in analysis.suggestions %}
+        <div class="col-md-6">
+          <div class="suggestion-item priority-{{ tip.priority }} h-100">
+            <div class="d-flex justify-content-between align-items-center mb-1">
+              <span class="badge {% if tip.priority == 'High' %}bg-danger{% elif tip.priority == 'Medium' %}bg-warning text-dark{% else %}bg-primary{% endif %} rounded-pill">
+                {{ tip.priority }} Priority
+              </span>
+              <span class="small text-muted fw-semibold">{{ tip.category }}</span>
+            </div>
+            <div class="fw-bold mb-1">{{ tip.title }}</div>
+            <div class="small text-muted">{{ tip.detail }}</div>
+          </div>
+        </div>
+      {% else %}
+        <div class="col-12">
+          <p class="text-muted small mb-0">No critical issues found — your resume looks great!</p>
+        </div>
+      {% endfor %}
+    </div>
+  </div>
+
+  <!-- Contact Parse Check & Collapsible Extracted Text -->
+  <div class="card-modern p-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+      <div>
+        <h6 class="fw-bold mb-1">ATS Contact &amp; Extracted Text Inspector</h6>
+        {% set contact = analysis.score_breakdown.contact_info or {} %}
+        <div class="d-flex flex-wrap gap-2 small">
+          <span class="badge {% if contact.has_email %}bg-success-subtle text-success{% else %}bg-danger-subtle text-danger{% endif %} rounded-pill">
+            <i class="bi {% if contact.has_email %}bi-check{% else %}bi-x{% endif %}"></i> Email
+          </span>
+          <span class="badge {% if contact.has_phone %}bg-success-subtle text-success{% else %}bg-danger-subtle text-danger{% endif %} rounded-pill">
+            <i class="bi {% if contact.has_phone %}bi-check{% else %}bi-x{% endif %}"></i> Phone
+          </span>
+          <span class="badge {% if contact.has_linkedin %}bg-success-subtle text-success{% else %}bg-warning-subtle text-warning{% endif %} rounded-pill">
+            <i class="bi {% if contact.has_linkedin %}bi-check{% else %}bi-x{% endif %}"></i> LinkedIn
+          </span>
+          <span class="badge {% if contact.has_github %}bg-success-subtle text-success{% else %}bg-warning-subtle text-warning{% endif %} rounded-pill">
+            <i class="bi {% if contact.has_github %}bi-check{% else %}bi-x{% endif %}"></i> GitHub / Portfolio
+          </span>
+        </div>
+      </div>
+      <button class="btn btn-sm btn-outline-brand" type="button" data-bs-toggle="collapse" data-bs-target="#rawTextBox">
+        <i class="bi bi-file-text me-1"></i>View Extracted Text
+      </button>
+    </div>
+
+    <div class="collapse mt-3" id="rawTextBox">
+      <div class="resume-text-preview">{{ analysis.extracted_text }}</div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  document.addEventListener("DOMContentLoaded", () => {
+    const atsData = {{ (analysis.score_breakdown.ats_components or {}) | tojson }};
+    const labels = Object.keys(atsData);
+    const pctValues = labels.map((k) => {
+      const mx = atsData[k].max || 1;
+      return Math.round((atsData[k].score / mx) * 100);
+    });
+
+    const ctx = document.getElementById("atsBreakdownChart");
+    if (ctx && labels.length > 0) {
+      new Chart(ctx, {
+        type: "bar",
+        data: {
+          labels: labels,
+          datasets: [
+            {
+              label: "Readiness %",
+              data: pctValues,
+              backgroundColor: [
+                "#2563eb", "#4f46e5", "#6366f1", "#7c3aed", "#8b5cf6", "#3b82f6"
+              ],
+              borderRadius: 8,
+            },
+          ],
+        },
+        options: {
+          indexAxis: "y",
+          responsive: true,
+          maintainAspectRatio: false,
+          scales: {
+            x: { beginAtZero: true, max: 100, grid: { color: "#f1f5f9" } },
+            y: { grid: { display: false } },
+          },
+          plugins: {
+            legend: { display: false },
+          },
+        },
+      });
+    }
+  });
+</script>
+{% endblock %}
